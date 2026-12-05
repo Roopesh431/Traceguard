@@ -1,225 +1,279 @@
-# TRACEGUARD --- Image Forensics Test Results
+# TRACEGUARD — Image Forensics Test Results
 
-**Project:** TRACEGUARD\
-**Test area:** Image similarity and transformation analysis\
-**Status:** Initial exploratory benchmark\
-**Date recorded:** 5 December 2026
+**Project:** TRACEGUARD  
+**Test area:** Image similarity, crop localization, and transformation robustness  
+**Status:** Exploratory benchmark; further validation required  
+**Last updated:** 5 December 2026
 
 ## 1. Objective
 
-Evaluate the current image-comparison pipeline across five cases:
-cropping, resizing, JPEG compression, brightness/contrast editing, and
-an unrelated image.
+Evaluate TRACEGUARD's image-comparison and crop-localization capabilities across:
 
-The pipeline reports SHA-256 exact-file comparison, pHash/dHash/aHash
-perceptual comparisons, and ORB feature matching with RANSAC geometric
-verification.
+- SHA-256 exact-file comparison.
+- Perceptual hashing (pHash, dHash, aHash).
+- ORB feature matching and RANSAC geometric verification.
+- Image cropping and resizing.
+- JPEG compression.
+- Brightness and contrast changes.
+- Unrelated-image negative controls.
+- Crop localization in a visually complex scene.
+- Boundary validation and localization visualization.
+
+The purpose is to investigate whether TRACEGUARD can identify visual correspondences between an original image and modified or cropped versions.
+
+These experiments do not establish authorship, original upload time, or uploader identity.
 
 ## 2. Test setup
 
-The original reference was `test.png`.
+### 2.1 Initial image-comparison benchmark
 
-  -------------------------------------------------------------------------------
-  File                                        Role
-  ------------------------------------------- -----------------------------------
-  `test.png`                                  Original reference image
+The initial benchmark used `test.png` as the reference.
 
-  `testC.png`                                 Cropped version of the original
+| File | Role |
+|---|---|
+| `test.png` | Original reference image |
+| `testC.png` | Cropped version |
+| `transformations/resized.png` | Resized to 50% |
+| `transformations/compressed.jpg` | JPEG quality 35 |
+| `transformations/brightness_contrast.png` | Brightness 1.5× and contrast 1.3× |
+| `u.jpg` | Unrelated cat photograph |
 
-  `transformations/resized.png`               Resized to 50% of original width
-                                              and height
+These experiments were executed through `POST /api/compare-images`. The recorded requests returned HTTP 200.
 
-  `transformations/compressed.jpg`            JPEG saved at quality 35
+### 2.2 Complex-scene crop-localization benchmark
 
-  `transformations/brightness_contrast.png`   Brightness 1.5× and contrast 1.3×
+A detailed generated Hyderabad/Charminar market scene was used as the reference image.
 
-  `u.jpg`                                     Unrelated cat photograph
-  -------------------------------------------------------------------------------
+Reference:
 
-All comparisons were executed through `POST /api/compare-images`; each
-recorded request returned HTTP `200 OK`.
+`test/test_complex.png`
 
-## 3. Results summary
+Positive crop images:
 
-  -------------------------------------------------------------------------------
-  Experiment       SHA-256      pHash      dHash      aHash   ORB good        ORB
-                     exact                                     matches   verified
-                     match                                                matches
-  ------------- ---------- ---------- ---------- ---------- ---------- ----------
-  Cropping              No     50.00%     70.31%     87.50%         51         34
+- `test_complex_crop.png`
+- `test_complex_crop1.png`
+- `test_complex_crop2.png`
+- `test_complex_crop3.png`
+- `test_complex_crop4.png`
+- `test_complex_crop5.png`
+- `test_complex_crop6.png`
+- `test_complex_crop_resized_q40.jpg`
+- `test_complex_crop_resized_q40_bright.jpg`
 
-  Resizing              No     96.88%     98.44%    100.00%         59         36
+Negative controls:
 
-  JPEG                  No     96.88%    100.00%    100.00%         74         65
-  compression                                                          
+- `unrelated_complex.jpg`
+- `unrelated_city2.jpg`
+- `unrelated_building.jpg`
+- `unrelated_jungle.jpg`
 
-  Brightness            No     96.88%    100.00%    100.00%         56         54
-  and contrast                                                         
+The crop-localization tests use:
 
-  Unrelated cat         No     43.75%     42.19%     39.06%          0          0
-  image                                                                
-  -------------------------------------------------------------------------------
+`compare_crop_region(original_path, cropped_path)`
 
-## 4. Individual experiment details
+The function reports ORB good matches, RANSAC-verified matches, match ratio, crop coverage, projected area ratio, and the estimated matching region.
 
-### 4.1 Cropping
+## 3. Initial image-comparison benchmark results
 
-**Input:** `test.png` vs `testC.png`.
+| Experiment | SHA-256 exact match | pHash | dHash | aHash | ORB good matches | ORB verified matches |
+|---|---:|---:|---:|---:|---:|---:|
+| Cropping | No | 50.00% | 70.31% | 87.50% | 51 | 34 |
+| Resizing | No | 96.88% | 98.44% | 100.00% | 59 | 36 |
+| JPEG compression | No | 96.88% | 100.00% | 100.00% | 74 | 65 |
+| Brightness and contrast | No | 96.88% | 100.00% | 100.00% | 56 | 54 |
+| Unrelated cat image | No | 43.75% | 42.19% | 39.06% | 0 | 0 |
 
-  Metric                                       Result
-  --------------------------------- -----------------
-  SHA-256 exact match                           False
-  pHash distance / similarity         32 / 64; 50.00%
-  dHash distance / similarity         19 / 64; 70.31%
-  aHash distance / similarity          8 / 64; 87.50%
-  ORB keypoints (image one / two)            108 / 80
-  ORB good matches                                 51
-  ORB verified matches                             34
+### 3.1 Observations
 
-**Observation:** The perceptual-hash scores varied for this crop. ORB
-found 34 geometrically verified matches.
+- SHA-256 correctly distinguishes byte-identical files from modified files.
+- Perceptual hashes retained high similarity in the tested resizing, compression, and brightness/contrast examples.
+- ORB found geometrically verified feature correspondences in the tested transformation cases.
+- The unrelated cat image produced no good ORB matches.
 
-### 4.2 Resizing
+These observations apply only to the tested examples.
 
-**Input:** `test.png` vs `transformations/resized.png`. The second image
-was resized to 50% of the original dimensions using Pillow's LANCZOS
-resampling.
+## 4. Complex-scene crop-localization benchmark
 
-  Metric                                       Result
-  --------------------------------- -----------------
-  SHA-256 exact match                           False
-  pHash distance / similarity          2 / 64; 96.88%
-  dHash distance / similarity          1 / 64; 98.44%
-  aHash distance / similarity         0 / 64; 100.00%
-  ORB keypoints (image one / two)            108 / 58
-  ORB good matches                                 59
-  ORB verified matches                             36
+### 4.1 Initial crop experiments
 
-**Observation:** All three perceptual hashes produced high similarity
-scores for this resized image. ORB also found geometrically verified
-matches.
+| Experiment | Good matches | Verified matches | Verified ratio | Detected region (x, y, width, height) |
+|---|---:|---:|---:|---|
+| Original crop | 539 | 520 | 96.47% | (331, 55, 592, 455) |
+| Resize + JPEG Q40 | 252 | 217 | 86.11% | (331, 55, 594, 455) |
+| Brightness + contrast | 213 | 173 | 81.22% | (330, 51, 595, 458) |
 
-### 4.3 JPEG compression
+### 4.2 Additional genuine crop experiments
 
-**Input:** `test.png` vs `transformations/compressed.jpg`. The JPEG was
-saved at quality 35 with optimization enabled.
+Six additional crops were tested against the same original reference image.
 
-  Metric                                       Result
-  --------------------------------- -----------------
-  SHA-256 exact match                           False
-  pHash distance / similarity          2 / 64; 96.88%
-  dHash distance / similarity         0 / 64; 100.00%
-  aHash distance / similarity         0 / 64; 100.00%
-  ORB keypoints (image one / two)           108 / 111
-  ORB good matches                                 74
-  ORB verified matches                             65
+| Image | Good matches | Verified matches | Verified ratio | Detected region (x, y, width, height) |
+|---|---:|---:|---:|---|
+| Crop 1 | 160 | 147 | 91.87% | (132, 89, 315, 307) |
+| Crop 2 | 150 | 143 | 95.33% | (817, 30, 433, 284) |
+| Crop 3 | 190 | 182 | 95.79% | (652, 259, 304, 229) |
+| Crop 4 | 111 | 100 | 90.09% | (250, 241, 358, 211) |
+| Crop 5 | 82 | 79 | 96.34% | (1035, 235, 245, 227) |
+| Crop 6 | 305 | 293 | 96.07% | (504, 82, 285, 521) |
 
-**Observation:** The perceptual hashes remained highly similar despite
-the format and compression change. ORB also produced many verified
-matches in this example.
+The detected dimensions are close to the supplied crop dimensions. Small differences are expected from feature-based geometric estimation and bounding-rectangle rounding.
 
-### 4.4 Brightness and contrast
+### 4.3 Crop 5 boundary-validation investigation
 
-**Input:** `test.png` vs `transformations/brightness_contrast.png`.
-Brightness was increased by 1.5× and contrast by 1.3×.
+The first benchmark run rejected `test_complex_crop5.png`, even though it produced:
 
-  Metric                                       Result
-  --------------------------------- -----------------
-  SHA-256 exact match                           False
-  pHash distance / similarity          2 / 64; 96.88%
-  dHash distance / similarity         0 / 64; 100.00%
-  aHash distance / similarity         0 / 64; 100.00%
-  ORB keypoints (image one / two)           108 / 103
-  ORB good matches                                 56
-  ORB verified matches                             54
+- Good matches: 82
+- Verified matches: 79
+- Verified ratio: 96.34%
+- Crop coverage: 10.03%
+- Projected area ratio: 98.48%
 
-**Observation:** The tested brightness and contrast adjustments
-preserved the perceptual-hash similarity. ORB found 54 verified matches.
+The rejection reason was:
 
-### 4.5 Unrelated image
+`Projected region lies outside the original image`
 
-**Input:** `test.png` vs `u.jpg`, an unrelated cat photograph.
+The investigation identified the projected-region boundary validation as the reason for rejection.
 
-  Metric                                       Result
-  --------------------------------- -----------------
-  SHA-256 exact match                           False
-  pHash distance / similarity         36 / 64; 43.75%
-  dHash distance / similarity         37 / 64; 42.19%
-  aHash distance / similarity         39 / 64; 39.06%
-  ORB keypoints (image one / two)           108 / 916
-  ORB good matches                                  0
-  ORB verified matches                              0
+A provisional boundary tolerance was introduced:
 
-**Observation:** All three perceptual-hash scores were lower than in the
-tested transformation cases, and ORB found no good matches. This is one
-negative-control example, not proof that all unrelated images will be
-rejected.
+`BOUNDARY_TOLERANCE_RATIO = 0.03`
 
-## 5. ORB verified-match ratios
+The implementation allows small projected-boundary estimation errors, rejects projections that exceed the configured tolerance, and clips accepted coordinates to the original image boundaries.
 
-Calculated as `verified_matches / good_matches × 100`.
+After this change, crop 5 was accepted and localized at:
 
-  Experiment                  Verified / good matches            Ratio
-  ------------------------- ------------------------- ----------------
-  Cropping                                    34 / 51           66.67%
-  Resizing                                    36 / 59           61.02%
-  JPEG compression                            65 / 74           87.84%
-  Brightness and contrast                     54 / 56           96.43%
-  Unrelated image                               0 / 0   Not applicable
+`x=1035, y=235, width=245, height=227`
 
-This ratio is the proportion of ratio-test matches retained by geometric
-verification. It is not a confidence score or accuracy percentage.
+**Important:** The 3% tolerance is experimental. It has not been calibrated against a sufficiently large dataset. It must remain under evaluation, particularly against difficult negative controls.
 
-## 6. Interpretation and limitations
+## 5. Negative-control experiments
 
-These are preliminary observations from one original image, a small
-number of transformed versions, and one unrelated image.
+Four unrelated images were compared against `test_complex.png`.
 
--   **SHA-256** identifies byte-for-byte identical files. A changed
-    encoding, resize, crop, or edit normally produces a different
-    digest. It does not measure visual similarity.
--   **Perceptual hashes** provide compact visual-similarity signals. A
-    similarity percentage derived from Hamming distance is not the
-    probability that two files share an origin.
--   **ORB matches** indicate local visual feature correspondences.
-    RANSAC geometric verification filters matches that do not fit a
-    consistent geometric transformation. Verified matches do not prove
-    derivation, authorship, or upload history.
--   **A high score is not proof of common origin.** Unrelated images can
-    share visual patterns, and transformed versions can score
-    differently depending on content and transformation strength.
--   **A low score is not proof of unrelated origin.** Severe crops,
-    overlays, rotations, filters, low resolution, and other edits may
-    reduce matching signals.
--   The current interpretation,
-    `Further visual and provenance analysis required`, is appropriately
-    cautious. These tests do not justify a universal similarity
-    threshold or an automatic origin claim.
+| Negative control | Good matches | Verified matches | Verified ratio | Result |
+|---|---:|---:|---:|---|
+| unrelated_complex.jpg | 12 | 5 | 41.67% | Rejected |
+| unrelated_city2.jpg | 6 | 4 | 66.67% | Rejected |
+| unrelated_building.jpg | 10 | 4 | 40.00% | Rejected |
+| unrelated_jungle.jpg | 12 | 4 | 33.33% | Rejected |
 
-## 7. Next improvements
+All four were rejected with:
 
-1.  Build a larger benchmark using multiple source images and multiple
-    examples of each transformation.
-2.  Include negative controls with varied subjects, textures, colours,
-    and compositions.
-3.  Test different crop sizes and positions, rotations, overlays,
-    watermarks, blur, sharpening, and repeated recompression.
-4.  Record dimensions, formats, file sizes, algorithm settings, and test
-    environment for reproducibility.
-5.  Evaluate false positives and false negatives before selecting
-    thresholds.
-6.  Consider crop-aware or local-region matching for partial-image
-    discovery.
-7.  Keep exact-file matching, visual similarity, provenance evidence,
-    and uploader identity as separate evidence categories.
+`Too few verified matches`
 
-## 8. Current milestone
+This demonstrates why verified-match count matters alongside the verified-match ratio.
 
-The image-comparison endpoint returned HTTP `200 OK` for all five
-recorded experiments and returned SHA-256 comparison, pHash/dHash/aHash
-metrics, ORB keypoint and match counts, and a cautious interpretation
-message.
+For example, `unrelated_city2.jpg` had a ratio of 66.67%, but only four verified matches. A high ratio alone is not sufficient evidence of a visual match.
 
-**Milestone status:** Initial image-transformation experiments recorded.
-Further benchmarking and validation are required before making
-reliability or accuracy claims.
+The four negative controls are still a small sample. They do not establish a general false-positive rate.
+
+## 6. Expanded benchmark results
+
+The complete benchmark contains nine positive examples and four negative controls.
+
+| Category | Tests | Passed | Failed |
+|---|---:|---:|---:|
+| Genuine crop detection | 9 | 9 | 0 |
+| Unrelated-image rejection | 4 | 4 | 0 |
+| **Overall** | **13** | **13** | **0** |
+
+**Observed classification accuracy on this test set: 100%.**
+
+This figure describes only the 13 examples in this benchmark. It must not be presented as TRACEGUARD's real-world accuracy.
+
+### 6.1 Positive examples
+
+All nine genuine crop examples were classified as `match_found`:
+
+1. Original complex crop.
+2. Additional crop 1.
+3. Additional crop 2.
+4. Additional crop 3.
+5. Additional crop 4.
+6. Additional crop 5.
+7. Additional crop 6.
+8. Resized and JPEG-compressed crop.
+9. Brightness- and contrast-adjusted crop.
+
+### 6.2 Negative examples
+
+All four unrelated images were classified as `no_match_found`.
+
+This is an encouraging preliminary result, but more varied negative controls are necessary.
+
+## 7. Visual localization verification
+
+A combined localization visualization was generated:
+
+`test/evidence/findings/all_crop_localizations.png`
+
+The visualization contains the six additional crop-localization rectangles drawn over the original reference image.
+
+The rectangles were visually inspected.
+
+Observations:
+
+- All six rectangles appear in their expected image regions.
+- Their dimensions are consistent with the supplied crop dimensions.
+- Some rectangles overlap because the supplied crops cover overlapping portions of the reference image.
+- No obvious major localization errors were observed in the displayed visualization.
+
+This provides visual evidence for the tested localization examples, not proof of general localization accuracy.
+
+## 8. Current experimental validation criteria
+
+The current crop-localization implementation uses these provisional criteria:
+
+| Criterion | Current setting |
+|---|---:|
+| Minimum verified matches | 12 |
+| Minimum verified-match ratio | 0.50 |
+| Minimum crop coverage | 0.01 |
+| Minimum projected area ratio | 0.10 |
+| Boundary tolerance ratio | 0.03 |
+| ORB feature count | 2500 |
+| Lowe ratio-test threshold | 0.75 |
+| RANSAC reprojection threshold | 5.0 |
+
+These are experimental values based on the current tests. They are not universal thresholds and should not be treated as production-calibrated settings.
+
+## 9. Interpretation and limitations
+
+- **SHA-256** identifies byte-for-byte identical files. It does not measure visual similarity.
+- **Perceptual hashes** provide compact visual-similarity signals. A percentage derived from Hamming distance is not the probability that two files share an origin.
+- **ORB matches** indicate local visual feature correspondences. They do not establish authorship, derivation, or upload history.
+- **RANSAC geometric verification** filters feature matches that do not fit a consistent geometric transformation.
+- A high verified-match ratio with very few verified matches is insufficient evidence on its own.
+- A high match score does not prove common origin. Unrelated images can share visual patterns.
+- A low match score does not prove unrelated origin. Severe crops, overlays, rotations, filters, blur, and low resolution can reduce matching signals.
+- The current benchmark uses one complex-scene reference image for the crop-localization experiments. It does not yet test generalization across multiple original scenes.
+- The four negative controls are insufficient to establish a reliable false-positive rate.
+- The detected bounding rectangle is an approximation of the projected crop region. It does not describe every pixel of the source image.
+- The current experiments do not identify an original uploader or determine the earliest public appearance of an image.
+
+## 10. Next improvements
+
+1. Build a benchmark using multiple unrelated original reference images.
+2. Generate genuine crops from different source images.
+3. Add difficult negative controls with similar architecture, colours, textures, and compositions.
+4. Test rotations, overlays, watermarks, blur, sharpening, and repeated recompression.
+5. Record image dimensions, formats, file sizes, algorithm settings, and test environment.
+6. Evaluate false positives and false negatives before selecting thresholds.
+7. Inspect projected polygons and geometric transformations in addition to axis-aligned bounding rectangles.
+8. Test boundary tolerance against more positive and negative examples.
+9. Keep exact-file matching, visual similarity, provenance evidence, earliest discovered public appearance, and uploader identity as separate evidence categories.
+
+## 11. Current milestone
+
+Completed:
+
+- SHA-256 exact-file comparison.
+- pHash, dHash, and aHash comparison.
+- ORB feature matching.
+- RANSAC geometric verification.
+- Crop-region localization.
+- Provisional geometric and boundary validation.
+- Initial image-transformation experiments.
+- Expanded 13-case crop-localization benchmark.
+- Combined six-crop localization visualization.
+
+**Milestone status:** Preliminary image-forensics and crop-localization experiments documented. The current benchmark passed all 13 test cases. Broader testing across multiple original images and more challenging negative controls remains necessary before making reliability or accuracy claims.
